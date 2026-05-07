@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SCE CARE / FERA Eligibility Checker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ── TOKENS ─────────────────────────────────────── */
+        :root {
+            --bg: #f5f4f0;
+            --surface: #ffffff;
+            --border: #e2e0da;
+            --text: #1a1917;
+            --muted: #6b6963;
+            --faint: #9c9992;
+            --accent: #003087;
+            --care-bg: #e3f5ed;
+            --care-text: #0d6645;
+            --care-bdr: #a3d9be;
+            --fera-bg: #e8f0fb;
+            --fera-text: #1a4f9e;
+            --fera-bdr: #a9c3f0;
+            --none-bg: #f5f0e8;
+            --none-text: #7a6040;
+            --none-bdr: #d9cdb8;
+            --warn-bg: #fef9ec;
+            --warn-text: #92600a;
+            --warn-bdr: #f0d080;
+            --ok-bg: #eaf6ee;
+            --ok-text: #1a6b36;
+            --ok-bdr: #90d4aa;
+            --r-sm: 8px;
+            --r-md: 12px;
+            --r-lg: 16px;
+            --font: 'DM Sans', sans-serif;
+            --mono: 'DM Mono', monospace;
+        }
+
+        /* ── RESET ──────────────────────────────────────── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem 4rem;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 660px;
+        }
+
+        /* ── HEADER ─────────────────────────────────────── */
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+
+        .sce-badge {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--r-sm);
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: .04em;
+            flex-shrink: 0;
+        }
+
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .page-sub {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── CARDS ───────────────────────────────────────── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 12px;
+        }
+
+        /* ── INPUTS ──────────────────────────────────────── */
+        .inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 500px) {
+            .inputs {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 6px;
+        }
+
+        select,
+        input[type="number"] {
+            width: 100%;
+            height: 42px;
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            padding: 0 12px;
+            font-family: var(--font);
+            font-size: 15px;
+            color: var(--text);
+            background: var(--bg);
+            outline: none;
+            transition: border-color .15s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6963' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+        }
+
+        select:focus,
+        input[type="number"]:focus {
+            border-color: var(--accent);
+        }
+
+        .income-wrap {
+            position: relative;
+        }
+
+        .income-wrap input {
+            padding-left: 26px;
+        }
+
+        .dollar {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            font-size: 14px;
+            pointer-events: none;
+        }
+
+        /* ── RESULT ──────────────────────────────────────── */
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 12px;
+            animation: pop .18s ease;
+        }
+
+        @keyframes pop {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .03em;
+            border: 1px solid;
+            margin-bottom: 10px;
+        }
+
+        .badge.care {
+            background: var(--care-bg);
+            color: var(--care-text);
+            border-color: var(--care-bdr);
+        }
+
+        .badge.fera {
+            background: var(--fera-bg);
+            color: var(--fera-text);
+            border-color: var(--fera-bdr);
+        }
+
+        .badge.none {
+            background: var(--none-bg);
+            color: var(--none-text);
+            border-color: var(--none-bdr);
+        }
+
+        .result-h2 {
+            font-size: 21px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .result-p {
+            font-size: 14px;
+            color: var(--muted);
+            line-height: 1.55;
+            margin-bottom: 14px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+
+        .sl {
+            font-size: 11px;
+            color: var(--faint);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 2px;
+        }
+
+        .sv {
+            font-size: 13px;
+            font-weight: 500;
+            font-family: var(--mono);
+        }
+
+        .alt-note {
+            font-size: 13px;
+            color: var(--muted);
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+            line-height: 1.55;
+        }
+
+        .placeholder {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--faint);
+            font-size: 14px;
+        }
+
+        /* ── TABS ────────────────────────────────────────── */
+        .tab-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .tab {
+            padding: 7px 14px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            font-family: var(--font);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            color: var(--muted);
+            transition: all .15s;
+        }
+
+        .tab:hover {
+            color: var(--text);
+            border-color: #bbb;
+        }
+
+        .tab.active {
+            background: var(--text);
+            color: var(--surface);
+            border-color: var(--text);
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* ── TABLE ───────────────────────────────────────── */
+        .table-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead th {
+            background: var(--bg);
+            padding: 10px 14px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody td {
+            padding: 9px 14px;
+            border-top: 1px solid var(--border);
+            font-family: var(--mono);
+            font-size: 13px;
+        }
+
+        tbody td:first-child {
+            font-family: var(--font);
+        }
+
+        tr.hl-care td {
+            background: var(--care-bg);
+        }
+
+        tr.hl-fera td {
+            background: var(--fera-bg);
+        }
+
+        .meta {
+            font-size: 11px;
+            color: var(--faint);
+            margin-top: 8px;
+        }
+
+        .meta a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .meta a:hover {
+            text-decoration: underline;
+        }
+
+        /* ── AUTO-UPDATE PANEL ───────────────────────────── */
+        .update-panel {
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            background: var(--surface);
+            overflow: hidden;
+        }
+
+        .update-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .update-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .update-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .update-body {
+            padding: 1rem 1.25rem;
+        }
+
+        .update-body p {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        /* ── API KEY INPUT ────────────────────────────────── */
+        .key-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .key-row input {
+            flex: 1;
+            height: 38px;
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            padding: 0 12px;
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--text);
+            background: var(--bg);
+            outline: none;
+            transition: border-color .15s;
+        }
+
+        .key-row input:focus {
+            border-color: var(--accent);
+        }
+
+        .key-row input::placeholder {
+            font-family: var(--font);
+            color: var(--faint);
+        }
+
+        /* ── BUTTONS ─────────────────────────────────────── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 16px;
+            height: 38px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            font-family: var(--font);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            color: var(--text);
+            transition: all .15s;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: var(--bg);
+            border-color: #bbb;
+        }
+
+        .btn:active {
+            transform: scale(.98);
+        }
+
+        .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .btn-primary:hover {
+            background: #00256e;
+            border-color: #00256e;
+        }
+
+        /* ── STATUS PILLS ────────────────────────────────── */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid;
+        }
+
+        .pill-warn {
+            background: var(--warn-bg);
+            color: var(--warn-text);
+            border-color: var(--warn-bdr);
+        }
+
+        .pill-ok {
+            background: var(--ok-bg);
+            color: var(--ok-text);
+            border-color: var(--ok-bdr);
+        }
+
+        .pill-err {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+
+        /* ── LOG ─────────────────────────────────────────── */
+        #update-log {
+            margin-top: 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            padding: 10px 12px;
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.7;
+            min-height: 48px;
+            display: none;
+        }
+
+        #update-log.visible {
+            display: block;
+        }
+
+        /* ── SPINNER ─────────────────────────────────────── */
+        .spin {
+            display: inline-block;
+            width: 13px;
+            height: 13px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ── INFO TAB ─────────────────────────────────────── */
+        .info-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .info-body {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .chip {
+            display: inline-block;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-family: var(--mono);
+            color: var(--text);
+            margin: 2px;
+        }
+
+        code {
+            background: var(--bg);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--mono);
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+
+        <!-- Header -->
+        <header style="margin-bottom:1.5rem">
+            <div class="logo-row">
+                <div class="sce-badge">SCE</div>
+                <h1 class="page-title">CARE / FERA Eligibility Checker</h1>
+            </div>
+            <p class="page-sub">
+                Southern California Edison — Income Qualified Programs
+                &nbsp;·&nbsp;
+                <span id="period-label">Effective June 1, 2025 – May 31, 2026</span>
+            </p>
+        </header>
+
+        <!-- Input card -->
+        <div class="card">
+            <div class="inputs">
+                <div class="field">
+                    <label for="hh">Household size</label>
+                    <select id="hh">
+                        <option value="2">1–2 people</option>
+                        <option value="3">3 people</option>
+                        <option value="4">4 people</option>
+                        <option value="5">5 people</option>
+                        <option value="6">6 people</option>
+                        <option value="7">7 people</option>
+                        <option value="8">8 people</option>
+                        <option value="9">9 people</option>
+                        <option value="10">10 people</option>
+                        <option value="11">11+ people</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="inc">Annual gross income</label>
+                    <div class="income-wrap">
+                        <span class="dollar">$</span>
+                        <input type="number" id="inc" placeholder="e.g. 48000" min="0" step="100" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div id="result-area">
+            <div class="result-card">
+                <div class="placeholder">Enter household size and income above to see eligibility</div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-row">
+            <button class="tab active" data-tab="table">Income limits</button>
+            <button class="tab" data-tab="info">Program details</button>
+            <button class="tab" data-tab="auto">Auto-update</button>
+        </div>
+
+        <!-- Tab: Table -->
+        <div id="tab-table" class="section active">
+            <div class="table-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Household</th>
+                            <th>CARE (up to)</th>
+                            <th>FERA range</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+            <p class="meta">
+                Source:
+                <a href="https://www.cpuc.ca.gov/industries-and-topics/electrical-energy/electric-costs/care-fera-program"
+                    target="_blank">CPUC CARE/FERA Program</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.sce.com/save-money/income-qualified-programs/care-fera" target="_blank">SCE income
+                    qualified programs</a>
+                &nbsp;·&nbsp;
+                Last updated: <span id="last-updated">built-in defaults</span>
+            </p>
+        </div>
+
+        <!-- Tab: Program info -->
+        <div id="tab-info" class="section">
+            <div class="card">
+                <div style="margin-bottom:14px">
+                    <p class="info-title">CARE — California Alternate Rates for Energy</p>
+                    <p class="info-body">Provides a <strong style="font-weight:600">32.5% discount</strong> off your
+                        monthly SCE bill. Base Services Charge ~<strong style="font-weight:600">$6/month</strong>.
+                        Available to households that meet the income limit <em>or</em> who participate in an eligible
+                        public assistance program.</p>
+                </div>
+                <div style="margin-bottom:14px">
+                    <p class="info-title">FERA — Family Electric Rate Assistance</p>
+                    <p class="info-body">Provides an <strong style="font-weight:600">18% discount</strong> off your
+                        monthly electric bill. Base Services Charge ~<strong style="font-weight:600">$12/month</strong>.
+                        For households whose income is slightly above the CARE limit. Expanded June 2025 to include 1–2
+                        person households.</p>
+                </div>
+                <div>
+                    <p class="info-title">Also qualifies for CARE regardless of income</p>
+                    <p class="info-body" style="margin-bottom:8px">If you or someone in your home participates in:</p>
+                    <div>
+                        <span class="chip">Medi-Cal</span><span class="chip">SNAP / CalFresh</span><span
+                            class="chip">SSI</span>
+                        <span class="chip">WIC</span><span class="chip">LIHEAP</span><span class="chip">NSLP</span>
+                        <span class="chip">TANF / CalWORKs</span><span class="chip">Head Start (Tribal)</span>
+                    </div>
+                </div>
+            </div>
+            <p class="meta">
+                Enroll: <a href="https://www.sce.com/apps/iqp" target="_blank">sce.com/apps/iqp</a>
+                &nbsp;·&nbsp; Phone: <a href="tel:18006554555">1-800-655-4555</a>
+            </p>
+        </div>
+
+        <!-- Tab: Auto-update -->
+        <div id="tab-auto" class="section">
+            <div class="update-panel">
+                <div class="update-header">
+                    <div>
+                        <div class="update-title">Live data update</div>
+                        <div class="update-sub">Pulls the latest income limits from CPUC using the Claude API</div>
+                    </div>
+                    <div id="data-status" class="status-pill pill-warn">Using defaults</div>
+                </div>
+                <div class="update-body">
+                    <p>
+                        Income limits change every <strong style="font-weight:600">June 1</strong>. Click the button
+                        below to have Claude
+                        fetch the current limits directly from the official CPUC page and update this tool
+                        automatically.
+                        You'll need a free Anthropic API key — paste it below.
+                    </p>
+                    <p style="margin-bottom:6px">
+                        Get a free API key at <a href="https://console.anthropic.com" target="_blank"
+                            style="color:var(--accent)">console.anthropic.com</a>.
+                        Your key is never stored — it's only used for this request.
+                    </p>
+
+                    <div class="key-row">
+                        <input type="password" id="api-key" placeholder="sk-ant-api03-..." autocomplete="off"
+                            spellcheck="false" />
+                        <button class="btn btn-primary" id="update-btn" onclick="runUpdate()">
+                            <span id="btn-icon">↻</span>
+                            <span id="btn-label">Fetch latest limits</span>
+                        </button>
+                    </div>
+
+                    <div id="update-log"></div>
+
+                    <p style="margin-top:14px;margin-bottom:0;font-size:12px;color:var(--faint)">
+                        The update reads the CPUC CARE/FERA page and extracts income limits using Claude's web search
+                        tool.
+                        Results are applied immediately and can be re-fetched any time.
+                        Limits are also cached in <code>localStorage</code> so the updated numbers persist between
+                        sessions.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /page -->
+
+    <script>
+        // ─────────────────────────────────────────────────────────────────
+        // INCOME LIMITS — defaults, updated annually every June 1
+        // Source: https://www.cpuc.ca.gov
+        // ─────────────────────────────────────────────────────────────────
+        const DEFAULT_LIMITS = [
+            { label: "1–2", size: 2, care: 42300, feraHi: 52875 },
+            { label: "3", size: 3, care: 53300, feraHi: 66625 },
+            { label: "4", size: 4, care: 64300, feraHi: 80375 },
+            { label: "5", size: 5, care: 75300, feraHi: 94125 },
+            { label: "6", size: 6, care: 86300, feraHi: 107875 },
+            { label: "7", size: 7, care: 97300, feraHi: 121625 },
+            { label: "8", size: 8, care: 108300, feraHi: 135375 },
+            { label: "9", size: 9, care: 119300, feraHi: 149125 },
+            { label: "10", size: 10, care: 130300, feraHi: 162875 },
+            { label: "11+", size: 11, care: 141300, feraHi: 176625 },
+        ];
+
+        const EXTRA_CARE = 11000;
+        const EXTRA_FERA = 13750;
+
+        // ── State ────────────────────────────────────────────────────────
+        let LIMITS = DEFAULT_LIMITS;
+        let dataSource = "built-in defaults";
+
+        // ── Load cached limits if available ─────────────────────────────
+        try {
+            const cached = localStorage.getItem("care_fera_limits");
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (parsed.limits && parsed.limits.length >= 8) {
+                    LIMITS = parsed.limits;
+                    dataSource = parsed.updatedAt ? "fetched " + parsed.updatedAt : "cached";
+                    document.getElementById("last-updated").textContent = dataSource;
+                    document.getElementById("data-status").className = "status-pill pill-ok";
+                    document.getElementById("data-status").textContent = "Live data";
+                    if (parsed.period) document.getElementById("period-label").textContent = parsed.period;
+                }
+            }
+        } catch (e) { }
+
+        // ── Helpers ──────────────────────────────────────────────────────
+        function fmt(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+
+        function getLimits(size) {
+            if (size <= 2) return LIMITS[0];
+            const row = LIMITS.find(r => r.size === size);
+            if (row) return row;
+            const extra = size - 8;
+            const base = LIMITS[7] || { care: 108300, feraHi: 135375 };
+            return { care: base.care + extra * EXTRA_CARE, feraHi: base.feraHi + extra * EXTRA_FERA };
+        }
+
+        // ── Table builder ────────────────────────────────────────────────
+        function buildTable(highlightSize, highlightProgram) {
+            const tb = document.getElementById("table-body");
+            tb.innerHTML = "";
+            LIMITS.forEach(r => {
+                const tr = document.createElement("tr");
+                if (highlightSize && r.size === highlightSize) {
+                    tr.className = highlightProgram === "CARE" ? "hl-care" : highlightProgram === "FERA" ? "hl-fera" : "";
+                }
+                tr.innerHTML = `<td>${r.label} people</td><td>${fmt(r.care)}</td><td>${fmt(r.care + 1)} – ${fmt(r.feraHi)}</td>`;
+                tb.appendChild(tr);
+            });
+        }
+
+        // ── Eligibility check ────────────────────────────────────────────
+        function check() {
+            const size = parseInt(document.getElementById("hh").value);
+            const incRaw = document.getElementById("inc").value.trim();
+            const area = document.getElementById("result-area");
+
+            if (!incRaw || isNaN(parseFloat(incRaw))) {
+                area.innerHTML = `<div class="result-card"><div class="placeholder">Enter household size and income above to see eligibility</div></div>`;
+                buildTable(null, null);
+                return;
+            }
+
+            const income = parseFloat(incRaw);
+            const lim = getLimits(size);
+            const hhSel = document.getElementById("hh");
+            const hhText = hhSel.options[hhSel.selectedIndex].text;
+
+            let cls, label, h2, desc, statsHTML;
+
+            if (income <= lim.care) {
+                cls = "care"; label = "✓ Qualifies for CARE"; h2 = "CARE — 32.5% discount";
+                desc = `With ${hhText} and an annual income of ${fmt(income)}, this household qualifies for the CARE program. Income is at or below the CARE limit of ${fmt(lim.care)}.`;
+                statsHTML = `
+        <div><div class="sl">Discount</div><div class="sv">32.5%</div></div>
+        <div><div class="sl">Base charge</div><div class="sv">~$6/mo</div></div>
+        <div><div class="sl">CARE limit</div><div class="sv">${fmt(lim.care)}</div></div>
+        <div><div class="sl">Your income</div><div class="sv">${fmt(income)}</div></div>`;
+            } else if (income <= lim.feraHi) {
+                cls = "fera"; label = "✓ Qualifies for FERA"; h2 = "FERA — 18% discount";
+                desc = `With ${hhText} and an annual income of ${fmt(income)}, this household qualifies for FERA. Income is above the CARE limit (${fmt(lim.care)}) but within the FERA range (up to ${fmt(lim.feraHi)}).`;
+                statsHTML = `
+        <div><div class="sl">Discount</div><div class="sv">18%</div></div>
+        <div><div class="sl">Base charge</div><div class="sv">~$12/mo</div></div>
+        <div><div class="sl">FERA range</div><div class="sv">${fmt(lim.care + 1)} – ${fmt(lim.feraHi)}</div></div>
+        <div><div class="sl">Your income</div><div class="sv">${fmt(income)}</div></div>`;
+            } else {
+                cls = "none"; label = "✗ Does not qualify by income"; h2 = "Not eligible by income";
+                desc = `With ${hhText} and an annual income of ${fmt(income)}, this household exceeds both the CARE limit (${fmt(lim.care)}) and the FERA limit (${fmt(lim.feraHi)}).`;
+                statsHTML = "";
+            }
+
+            area.innerHTML = `
+      <div class="result-card">
+        <span class="badge ${cls}">${label}</span>
+        <h2 class="result-h2">${h2}</h2>
+        <p class="result-p">${desc}</p>
+        ${statsHTML ? `<div class="stats">${statsHTML}</div>` : ""}
+        ${cls === "none" ? `<p class="alt-note">Note: This customer may still qualify for CARE if they or someone in their household participates in Medi-Cal, SNAP/CalFresh, SSI, WIC, LIHEAP, NSLP, TANF/CalWORKs, or another eligible public assistance program.</p>` : ""}
+      </div>`;
+
+            buildTable(size, cls === "none" ? null : cls.toUpperCase());
+        }
+
+        // ── Tabs ─────────────────────────────────────────────────────────
+        document.querySelectorAll(".tab").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+                document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+                btn.classList.add("active");
+                document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+            });
+        });
+
+        // ── Auto-update via Claude API ────────────────────────────────────
+        async function runUpdate() {
+            const key = document.getElementById("api-key").value.trim();
+            if (!key || !key.startsWith("sk-ant")) {
+                log("⚠ Please enter a valid Anthropic API key (starts with sk-ant...)", "err");
+                return;
+            }
+
+            const btn = document.getElementById("update-btn");
+            const icon = document.getElementById("btn-icon");
+            const lbl = document.getElementById("btn-label");
+            btn.disabled = true;
+            icon.innerHTML = `<span class="spin"></span>`;
+            lbl.textContent = "Fetching…";
+
+            clearLog();
+            log("Connecting to Claude API…");
+
+            const prompt = `Visit https://www.cpuc.ca.gov/industries-and-topics/electrical-energy/electric-costs/care-fera-program and extract the current CARE and FERA income limits table. 
+
+Return ONLY a JSON object in this exact format, no extra text, no markdown fences:
+{
+  "period": "June 1, 2025 – May 31, 2026",
+  "limits": [
+    {"label":"1–2","size":2,"care":42300,"feraHi":52875},
+    {"label":"3","size":3,"care":53300,"feraHi":66625},
+    {"label":"4","size":4,"care":64300,"feraHi":80375},
+    {"label":"5","size":5,"care":75300,"feraHi":94125},
+    {"label":"6","size":6,"care":86300,"feraHi":107875},
+    {"label":"7","size":7,"care":97300,"feraHi":121625},
+    {"label":"8","size":8,"care":108300,"feraHi":135375},
+    {"label":"9","size":9,"care":119300,"feraHi":149125},
+    {"label":"10","size":10,"care":130300,"feraHi":162875},
+    {"label":"11+","size":11,"care":141300,"feraHi":176625}
+  ]
+}
+
+The "care" value is the upper income limit for CARE eligibility. The "feraHi" value is the upper limit for FERA eligibility. Use the numbers from the current year's table on the CPUC page. Return ONLY the JSON, nothing else.`;
+
+            try {
+                log("Sending request to Claude with web search tool…");
+
+                const res = await fetch("https://api.anthropic.com/v1/messages", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-api-key": key,
+                        "anthropic-version": "2023-06-01",
+                        "anthropic-beta": "interleaved-thinking-2025-05-14"
+                    },
+                    body: JSON.stringify({
+                        model: "claude-sonnet-4-20250514",
+                        max_tokens: 2000,
+                        tools: [{ type: "web_search_20250305", name: "web_search" }],
+                        messages: [{ role: "user", content: prompt }]
+                    })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err?.error?.message || `API error ${res.status}`);
+                }
+
+                const data = await res.json();
+                log("Response received. Parsing income limits…");
+
+                // Extract text from all content blocks
+                const text = (data.content || [])
+                    .filter(b => b.type === "text")
+                    .map(b => b.text)
+                    .join("\n");
+
+                // Try to extract JSON from the response
+                const jsonMatch = text.match(/\{[\s\S]*"limits"[\s\S]*\}/);
+                if (!jsonMatch) throw new Error("Could not find income limits in the response.");
+
+                const parsed = JSON.parse(jsonMatch[0]);
+                if (!parsed.limits || parsed.limits.length < 8) throw new Error("Invalid limits structure returned.");
+
+                // Validate all rows have required fields
+                parsed.limits.forEach((r, i) => {
+                    if (typeof r.care !== "number" || typeof r.feraHi !== "number") {
+                        throw new Error(`Row ${i + 1} is missing required number fields.`);
+                    }
+                });
+
+                // Apply the new limits
+                LIMITS = parsed.limits;
+                const now = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+                // Cache to localStorage
+                localStorage.setItem("care_fera_limits", JSON.stringify({
+                    limits: LIMITS,
+                    period: parsed.period || "",
+                    updatedAt: now,
+                    source: "Claude API + CPUC"
+                }));
+
+                // Update UI
+                document.getElementById("last-updated").textContent = now + " (via Claude API)";
+                document.getElementById("data-status").className = "status-pill pill-ok";
+                document.getElementById("data-status").textContent = "Live data";
+                if (parsed.period) document.getElementById("period-label").textContent = "Effective " + parsed.period;
+
+                buildTable(null, null);
+                check(); // re-run with new limits if income is entered
+
+                log(`✓ Successfully updated! ${LIMITS.length} household rows loaded for period: ${parsed.period || "current year"}`);
+                log("Limits are saved in your browser and will persist when you reload the page.");
+
+            } catch (err) {
+                log("✗ Error: " + err.message, "err");
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                icon.textContent = "↻";
+                lbl.textContent = "Fetch latest limits";
+            }
+        }
+
+        // ── Log helpers ──────────────────────────────────────────────────
+        function log(msg, type) {
+            const el = document.getElementById("update-log");
+            el.classList.add("visible");
+            const line = document.createElement("div");
+            line.textContent = msg;
+            if (type === "err") line.style.color = "#991b1b";
+            el.appendChild(line);
+            el.scrollTop = el.scrollHeight;
+        }
+        function clearLog() {
+            const el = document.getElementById("update-log");
+            el.innerHTML = "";
+            el.classList.remove("visible");
+        }
+
+        // ── Init ─────────────────────────────────────────────────────────
+        document.getElementById("hh").addEventListener("change", check);
+        document.getElementById("inc").addEventListener("input", check);
+        buildTable(null, null);
+        document.getElementById("last-updated").textContent = dataSource;
+    </script>
+</body>
+
+</html>
